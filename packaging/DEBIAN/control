@@ -1,0 +1,10 @@
+Package: com.musicimport.ifile
+Name: MusicImport
+Version: 0.1.0
+Architecture: iphoneos-arm
+Description: Import MP3 and M4A files into the stock iPod library on iOS 4.2.1 (iPod touch 2G). Adds an iFile "Add to iPod Library" hook and a musicimport command-line tool with tag and cover-art support.
+Maintainer: MusicImport <musicimport@localhost>
+Author: MusicImport
+Section: Tweaks
+Depends: mobilesubstrate, firmware (>= 4.0)
+Priority: optional

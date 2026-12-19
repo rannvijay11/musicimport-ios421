@@ -1,0 +1,4 @@
+#!/bin/sh
+chmod 0755 /usr/bin/musicimport
+chown 0:0 /usr/bin/musicimport /Library/MobileSubstrate/DynamicLibraries/musicimport.dylib /Library/MobileSubstrate/DynamicLibraries/musicimport.plist 2>/dev/null || true
+exit 0
