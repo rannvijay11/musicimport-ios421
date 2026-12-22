@@ -6,14 +6,15 @@
 SHELL       := /bin/sh
 TARGET      := armv6-apple-ios4.2.1
 CLANG       ?= clang
-DEFAULT_LD  := /data/user/0/com.oc.ide/files/usr/tmp/opencode/cctools-port/cctools/ld64/src/ld/ld
+TMP_ROOT    ?= $(HOME)/usr/tmp/opencode
+DEFAULT_LD  := $(TMP_ROOT)/cctools-port/cctools/ld64/src/ld/ld
 LD64        ?= $(DEFAULT_LD)
 PYTHON      ?= python3
 DPKG_DEB    ?= dpkg-deb
 
 BUILD       := build
 STUBS       := $(BUILD)/stubs
-PKG_TMP     ?= /data/user/0/com.oc.ide/files/usr/tmp/opencode/mi-pkgroot
+PKG_TMP     ?= $(TMP_ROOT)/mi-pkgroot
 PKG_ROOT    := $(PKG_TMP)/root
 PKG_NAME    := com.musicimport.ifile
 VERSION     := 0.1.0
@@ -25,14 +26,14 @@ CFLAGS      := -target $(TARGET) $(INCLUDES) -fno-objc-arc -fblocks \
 # Host parser test uses the host clang and the same portable headers.
 HOST_CFLAGS := -nostdinc -isystem include -Wall -Wextra -O2
 LD_BASE     := -arch armv6 -platform_version ios 4.2.1 4.2.1
-TEST_RUN_DIR ?= /data/user/0/com.oc.ide/files/usr/tmp/opencode/run
+TEST_RUN_DIR ?= $(TMP_ROOT)/run
 
 CLI_OBJS    := $(BUILD)/main.o $(BUILD)/importer.o $(BUILD)/metadata.o
 DYLIB_OBJS  := $(BUILD)/tweak.o $(BUILD)/importer.o $(BUILD)/metadata.o
 
-.PHONY: all cli dylib stubs test package clean sign
+.PHONY: all cli dylib stubs test package clean sign verify
 
-all: cli dylib sign
+all: cli dylib sign verify
 
 cli: $(BUILD)/musicimport
 dylib: $(BUILD)/musicimport.dylib
@@ -92,6 +93,9 @@ $(BUILD)/musicimport.dylib: $(DYLIB_OBJS) stubs
 
 sign: $(BUILD)/musicimport $(BUILD)/musicimport.dylib
 	$(PYTHON) scripts/adhoc_sign.py $(BUILD)/musicimport $(BUILD)/musicimport.dylib
+
+verify: cli dylib sign
+	$(PYTHON) scripts/verify_macho.py $(BUILD)/musicimport $(BUILD)/musicimport.dylib
 
 test: $(BUILD)/test_parser
 	mkdir -p $(TEST_RUN_DIR)

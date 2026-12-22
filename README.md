@@ -27,16 +27,24 @@ Everything builds locally without Xcode/Theos/an iOS SDK:
 
 ```sh
 cd /storage/emulated/0/Documents/OpenCode
-make clean all        # cross-compile armv6 Mach-O CLI + dylib
+make clean all        # cross-compile + ad-hoc sign armv6 CLI and dylib
+make verify           # check ARMv6, iOS 4.2.1 min version, legacy signature, ARMv7 scan
 make test             # host-side MP3/M4A parser unit tests
-make package          # build .deb (gzip data.tar.gz)
+make package          # verify, then build .deb (gzip control/data archives)
 ```
+
+`make all` and `make package` run `make verify` automatically. The verifier
+checks the Mach-O header, `LC_VERSION_MIN_IPHONEOS` 4.2.1, the embedded
+CodeDirectory (version `0x20001`, ad-hoc, SHA-1 page hashes), and scans the
+disassembly for common ARMv7-only mnemonics.
 
 Requirements on the build host:
 
 - `clang` with armv6 target support
-- cctools-port `ld64` (default path in `Makefile`; override with `make LD64=/path/to/ld`)
-- `python3`, `dpkg-deb`
+- cctools-port `ld64` (default path
+  `$(HOME)/usr/tmp/opencode/cctools-port/cctools/ld64/src/ld/ld`;
+  override with `make LD64=/path/to/ld`)
+- `python3`, `dpkg-deb`; optional `llvm-objdump` for the ARMv7 instruction scan
 - Minimal SDK replacement headers in `include/`
 
 ## Install on the iPod

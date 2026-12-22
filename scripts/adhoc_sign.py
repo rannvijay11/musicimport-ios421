@@ -66,8 +66,9 @@ def sign(path):
     code_limit = dataoff
     page_count = (code_limit + PAGE_SIZE - 1) // PAGE_SIZE
 
+    # Fixed CS_CodeDirectory header through spare2 (offset 40) is 44 bytes.
     ident = os.path.basename(path).encode("utf-8") + b"\0"
-    ident_offset = 40
+    ident_offset = 44
     hash_offset = align4(ident_offset + len(ident))
     cd_len = hash_offset + page_count * 20
     superblob_len = 12 + 8 + cd_len
@@ -88,7 +89,7 @@ def sign(path):
 
     cd = bytearray(cd_len)
     struct.pack_into(
-        ">IIIIIIIIIBBBB",
+        ">IIIIIIIIIBBBB I",
         cd,
         0,
         CSMAGIC_CODEDIRECTORY,
@@ -104,6 +105,7 @@ def sign(path):
         1,
         0,
         PAGE_SHIFT,
+        0,  # spare2 (must be zero)
     )
     cd[ident_offset : ident_offset + len(ident)] = ident
     for pg in range(page_count):
