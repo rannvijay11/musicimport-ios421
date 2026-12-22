@@ -183,14 +183,21 @@ def scan_disassembly(path, binary):
     except (OSError, subprocess.CalledProcessError) as exc:
         return "could not run %s: %s" % (objdump, exc)
     hits = []
+    instructions = 0
     for line in out.splitlines():
-        # Match disassembly lines such as "  1a4: e3000000 movw r0, #0".
+        # Match disassembly lines such as
+        # "    4d00:\tf0 40 2d e9\tpush\t{r4, r5, r6, r7, lr}".
         m = re.match(r"^\s*[0-9a-fA-F]+:\s+[0-9a-fA-F ]+\s+([a-z][a-z0-9.]*)\b", line)
-        if m and ARMV7_ONLY_MNEMONICS.search(m.group(1)):
+        if not m:
+            continue
+        instructions += 1
+        if ARMV7_ONLY_MNEMONICS.search(m.group(1)):
             hits.append(line.strip())
+    if instructions == 0:
+        fail(path, "disassembly produced no instructions")
     if hits:
         fail(path, "ARMv7-only instruction(s) found: %s" % "; ".join(hits[:5]))
-    return objdump
+    return objdump, instructions
 
 
 def verify(path, expect_dylib):
@@ -270,7 +277,11 @@ def verify(path, expect_dylib):
         fail(path, "signature lies outside __LINKEDIT")
 
     sig = verify_signature(path, data, codesig[0], codesig[1])
-    objdump = scan_disassembly(path, path)
+    scan = scan_disassembly(path, path)
+    if scan:
+        scan_desc = "clean (%s, %d instructions)" % scan
+    else:
+        scan_desc = "skipped (no llvm-objdump)"
 
     print(
         "%s: OK\n"
@@ -292,7 +303,7 @@ def verify(path, expect_dylib):
             sig["pages"],
             sig["identifier"],
             sig["blob_len"],
-            "clean (%s)" % objdump if objdump else "skipped (no llvm-objdump)",
+            scan_desc,
             ", ".join(parse_dylibs(data, ncmds, sizeofcmds)) or "(none)",
         )
     )
